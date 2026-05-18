@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="TradeLog"/>
+<meta name="theme-color" content="#080b14"/>
+<title>TradeLog</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #080b14;
+    --surface: #0e1221;
+    --border: #1c2338;
+    --border2: #242d45;
+    --text: #c5cfe0;
+    --muted: #4a5470;
+    --muted2: #636d88;
+    --accent: #4f7cff;
+    --accent2: #7c5cff;
+    --green: #00d68f;
+    --red: #ff3d60;
+    --green-dim: #00251a;
+    --red-dim: #250010;
+    --gold: #f5c842;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'Instrument Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --radius: 12px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font-body); }
+  body { display: flex; flex-direction: column; }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 3px; height: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  /* Layout */
+  #app { display: flex; flex-direction: column; height: 100%; padding-top: var(--safe-top); }
+  .header { padding: 14px 18px 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; background: var(--bg); }
+  .header-logo { font-family: var(--font-head); font-size: 20px; font-weight: 800; letter-spacing: -.5px; background: linear-gradient(135deg, #4f7cff, #a07cff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .header-right { display: flex; gap: 8px; align-items: center; }
+  .content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  .tab-content { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: calc(80px + var(--safe-bottom)); }
+
+  /* Bottom Nav */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; padding-bottom: var(--safe-bottom); z-index: 100; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 8px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; cursor: pointer; border: none; background: none; font-family: var(--font-body); transition: color .2s; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-icon { font-size: 20px; line-height: 1; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .card-sm { padding: 14px; }
+  .card-md { padding: 18px; }
+
+  /* Stat grid */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-label { font-size: 10px; color: var(--muted); font-weight: 600; letter-spacing: .6px; text-transform: uppercase; margin-bottom: 5px; }
+  .stat-value { font-family: var(--font-mono); font-size: 18px; font-weight: 700; }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* Pnl colors */
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .neu { color: var(--muted2); }
+
+  /* Target bar */
+  .progress-wrap { background: var(--border); border-radius: 99px; height: 6px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+
+  /* Buttons */
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: none; border-radius: 10px; padding: 11px 20px; font-weight: 600; font-size: 14px; font-family: var(--font-body); cursor: pointer; transition: opacity .2s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary:active { opacity: .78; }
+  .btn-ghost { background: var(--border); color: var(--text); border: none; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-family: var(--font-body); cursor: pointer; transition: background .2s; }
+  .btn-ghost:active { background: var(--border2); }
+  .btn-icon { background: var(--border); border: none; border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: background .2s; }
+  .btn-icon:active { background: var(--border2); }
+  .btn-danger { background: var(--red-dim); color: var(--red); }
+
+  /* Form */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: .6px; text-transform: uppercase; display: block; margin-bottom: 6px; }
+  .form-input { width: 100%; background: var(--bg); border: 1px solid var(--border2); color: var(--text); border-radius: 9px; padding: 10px 12px; font-size: 14px; font-family: var(--font-body); outline: none; transition: border .2s; -webkit-appearance: none; appearance: none; }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--muted); }
+  select.form-input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23636d88' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  /* Trade row */
+  .trade-list { display: flex; flex-direction: column; gap: 8px; }
+  .trade-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .trade-item:active { border-color: var(--border2); }
+  .trade-sym { font-family: var(--font-mono); font-weight: 700; font-size: 15px; color: #e0e8ff; }
+  .trade-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .trade-pnl { font-family: var(--font-mono); font-size: 16px; font-weight: 700; text-align: right; }
+  .trade-pnl-sub { font-size: 10px; color: var(--muted); text-align: right; margin-top: 2px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; letter-spacing: .4px; }
+  .tag-long { background: var(--green-dim); color: var(--green); }
+  .tag-short { background: var(--red-dim); color: var(--red); }
+
+  /* Calendar */
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .cal-month { font-family: var(--font-head); font-size: 20px; font-weight: 700; color: #e0e8ff; }
+  .cal-month-pnl { font-family: var(--font-mono); font-size: 13px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-dow { font-size: 9px; font-weight: 700; color: var(--muted); text-align: center; padding: 4px 0 6px; letter-spacing: .5px; text-transform: uppercase; }
+  .cal-day { border-radius: 8px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 11px; border: 1px solid transparent; transition: border-color .2s; min-height: 40px; }
+  .cal-day:active { border-color: var(--accent); }
+  .cal-day-num { font-weight: 600; font-size: 12px; line-height: 1; }
+  .cal-day-pnl { font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; margin-top: 2px; line-height: 1; }
+  .cal-day-dot { width: 4px; height: 4px; border-radius: 50%; margin-top: 2px; }
+  .cal-day.today { border-color: var(--accent) !important; }
+  .cal-day.has-win { background: var(--green-dim); }
+  .cal-day.has-loss { background: var(--red-dim); }
+  .cal-day.has-even { background: rgba(79,124,255,.08); }
+  .cal-day.empty { pointer-events: none; opacity: 0; }
+  .cal-day.other-month { opacity: .25; pointer-events: none; }
+  .cal-detail { margin-top: 16px; }
+
+  /* Modal/Overlay */
+  .overlay { position: fixed; inset: 0; background: rgba(8,11,20,.88); z-index: 200; display: flex; flex-direction: column; justify-content: flex-end; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .overlay.open { opacity: 1; pointer-events: all; }
+  .sheet { background: var(--surface); border-radius: 20px 20px 0 0; border-top: 1px solid var(--border2); max-height: 92vh; overflow-y: auto; padding: 0 0 calc(20px + var(--safe-bottom)); transform: translateY(40px); transition: transform .28s cubic-bezier(.4,0,.2,1); }
+  .overlay.open .sheet { transform: translateY(0); }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 99px; margin: 12px auto 16px; }
+  .sheet-title { font-family: var(--font-head); font-size: 17px; font-weight: 700; color: #e0e8ff; padding: 0 18px 14px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .sheet-body { padding: 0 18px; }
+
+  /* Toast */
+  .toast { position: fixed; top: calc(var(--safe-top) + 60px); left: 50%; transform: translateX(-50%) translateY(-20px); background: var(--surface); border: 1px solid var(--border2); color: var(--text); padding: 10px 20px; border-radius: 99px; font-size: 13px; font-weight: 500; z-index: 999; opacity: 0; transition: all .3s; pointer-events: none; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,.5); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 52px 20px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-text { font-size: 14px; line-height: 1.6; }
+
+  /* Section title */
+  .section-title { font-size: 11px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+
+  /* CSV */
+  .export-btn { background: rgba(79,124,255,.1); border: 1px solid rgba(79,124,255,.25); color: var(--accent); border-radius: 9px; padding: 9px 16px; font-size: 13px; font-family: var(--font-body); cursor: pointer; font-weight: 600; }
+
+  /* Animate in */
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  .fade-up { animation: fadeUp .22s ease forwards; }
+
+  /* Install banner */
+  .install-bar { background: linear-gradient(135deg, rgba(79,124,255,.15), rgba(124,92,255,.1)); border: 1px solid rgba(79,124,255,.25); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .install-bar-text { flex: 1; font-size: 12px; color: var(--text); line-height: 1.5; }
+  .install-bar b { color: #e0e8ff; }
+
+  /* Responsive */
+  @media (min-width: 480px) {
+    .stat-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <span class="header-logo">TradeLog</span>
+    <div class="header-right">
+      <button class="btn-icon export-btn" id="exportBtn" title="Export CSV" style="width:auto;padding:6px 12px;font-size:12px;font-weight:700;font-family:var(--font-body);">⬇ CSV</button>
+      <button class="btn-primary" id="addTradeBtn" style="padding:8px 14px;font-size:13px;">+ Trade</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- JOURNAL TAB -->
+    <div id="tab-journal" class="tab-content" style="display:none;">
+      <div id="install-hint" class="install-bar" style="display:none;">
+        <span style="font-size:22px;">📲</span>
+        <span class="install-bar-text"><b>Add to Home Screen</b><br>Tap Share → "Add to Home Screen" in Safari (iOS) or the menu in Chrome (Android) to use as an app.</span>
+        <button class="btn-icon" onclick="document.getElementById('install-hint').style.display='none'">✕</button>
+      </div>
+
+      <div class="stat-grid" id="summaryCards"></div>
+
+      <div class="card card-sm" id="targetCard" style="margin-bottom:14px;display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="stat-label" style="margin:0;">Daily Target</span>
+          <span id="targetStatus" class="stat-label" style="margin:0;"></span>
+        </div>
+        <div class="progress-wrap"><div class="progress-fill" id="targetFill"></div></div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;">
+        <div class="section-title" style="margin:0;">Recent Trades</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="date" id="filterDate" class="form-input" style="width:140px;padding:7px 10px;font-size:12px;" />
+          <button class="btn-ghost" id="clearFilter" style="padding:7px 10px;font-size:12px;display:none;">✕</button>
+        </div>
+      </div>
+      <div class="trade-list" id="tradeList"></div>
+    </div>
+
+    <!-- CALENDAR TAB -->
+    <div id="tab-calendar" class="tab-content" style="display:none;">
+      <div class="card card-md" style="margin-bottom:14px;">
+        <div class="cal-header">
+          <button class="btn-icon" id="calPrev">‹</button>
+          <div>
+            <div class="cal-month" id="calMonthLabel"></div>
+            <div class="cal-month-pnl" id="calMonthPnl"></div>
+          </div>
+          <button class="btn-icon" id="calNext">›</button>
+        </div>
+        <div class="cal-grid" id="calDows"></div>
+        <div class="cal-grid" id="calGrid" style="gap:3px;margin-top:2px;"></div>
+      </div>
+
+      <div class="cal-detail" id="calDetail"></div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div id="tab-stats" class="tab-content" style="display:none;">
+      <div class="section-title">Performance</div>
+      <div class="card card-md" style="margin-bottom:14px;" id="statsTable"></div>
+
+      <div class="section-title">By Asset</div>
+      <div class="card card-md" style="margin-bottom:14px;" id="statsAsset"></div>
+
+      <div class="section-title">Win / Loss Visual</div>
+      <div class="card card-md" style="margin-bottom:14px;" id="statsBar"></div>
+
+      <div class="section-title">Settings</div>
+      <div class="card card-md" id="settingsCard">
+        <div class="form-group">
+          <label class="form-label">Daily P&L Target ($)</label>
+          <input type="number" class="form-input" id="targetInput" placeholder="e.g. 500" />
+        </div>
+        <button class="btn-primary" id="saveTarget" style="width:100%;">Save Target</button>
+        <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:14px;">
+          <button class="export-btn" id="exportBtn2" style="width:100%;text-align:center;">⬇ Export CSV</button>
+        </div>
+        <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:14px;">
+          <button class="btn-ghost" id="clearAllBtn" style="width:100%;color:var(--red);background:var(--red-dim);">🗑 Clear All Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="journal" onclick="switchTab('journal',this)">
+      <span class="nav-icon">📒</span>Journal
+    </button>
+    <button class="nav-btn" data-tab="calendar" onclick="switchTab('calendar',this)">
+      <span class="nav-icon">📅</span>Calendar
+    </button>
+    <button class="nav-btn" data-tab="stats" onclick="switchTab('stats',this)">
+      <span class="nav-icon">📊</span>Stats
+    </button>
+  </nav>
+</div>
+
+<!-- ADD/EDIT TRADE SHEET -->
+<div class="overlay" id="tradeOverlay">
+  <div class="sheet" id="tradeSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="sheetTitle">New Trade</div>
+    <div class="sheet-body">
+      <input type="hidden" id="editId" value=""/>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Symbol *</label>
+          <input type="text" class="form-input" id="fSymbol" placeholder="AAPL, BTC..." style="text-transform:uppercase;"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-input" id="fDate"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Side</label>
+          <select class="form-input" id="fSide">
+            <option>Long</option><option>Short</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Asset</label>
+          <select class="form-input" id="fAsset">
+            <option>Stocks</option><option>Forex</option><option>Crypto</option><option>Options</option><option>Futures</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label">Entry $</label>
+          <input type="number" class="form-input" id="fEntry" placeholder="0.00" inputmode="decimal"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Exit $</label>
+          <input type="number" class="form-input" id="fExit" placeholder="0.00" inputmode="decimal"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Qty</label>
+          <input type="number" class="form-input" id="fQty" placeholder="0" inputmode="decimal"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">P&L ($) — auto or manual</label>
+        <input type="number" class="form-input" id="fPnl" placeholder="0.00" inputmode="decimal" style="font-family:var(--font-mono);font-weight:700;font-size:16px;"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea class="form-input" id="fNotes" placeholder="Setup, mistakes, lessons..." rows="2" style="resize:none;"></textarea>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button class="btn-primary" id="submitTrade" style="flex:1;">Log Trade</button>
+        <button class="btn-ghost" onclick="closeSheet()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TRADE DETAIL SHEET -->
+<div class="overlay" id="detailOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div id="detailContent" class="sheet-body" style="padding-top:0;"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let trades = JSON.parse(localStorage.getItem('tradelog_trades') || '[]');
+let settings = JSON.parse(localStorage.getItem('tradelog_settings') || '{"target":0}');
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let activeTab = 'journal';
+
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+// ─── SAVE ────────────────────────────────────────────────────────────────────
+function save() {
+  localStorage.setItem('tradelog_trades', JSON.stringify(trades));
+  localStorage.setItem('tradelog_settings', JSON.stringify(settings));
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function fmtCur(v) {
+  const n = parseFloat(v) || 0;
+  return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function pnlClass(v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu'; }
+function pnlSign(v) { return v > 0 ? '+' : ''; }
+function today() { return new Date().toISOString().slice(0,10); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function autoCalcPnl() {
+  const entry = parseFloat(document.getElementById('fEntry').value);
+  const exit = parseFloat(document.getElementById('fExit').value);
+  const qty = parseFloat(document.getElementById('fQty').value);
+  const side = document.getElementById('fSide').value;
+  if (!isNaN(entry) && !isNaN(exit) && !isNaN(qty)) {
+    let raw = (exit - entry) * qty;
+    if (side === 'Short') raw = -raw;
+    document.getElementById('fPnl').value = raw.toFixed(2);
+  }
+}
+
+['fEntry','fExit','fQty','fSide'].forEach(id => {
+  document.getElementById(id).addEventListener('input', autoCalcPnl);
+});
+document.getElementById('fSymbol').addEventListener('input', function() {
+  this.value = this.value.toUpperCase();
+});
+
+// ─── TABS ────────────────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).style.display = 'block';
+  if (btn) btn.classList.add('active');
+  if (tab === 'journal') renderJournal();
+  if (tab === 'calendar') renderCalendar();
+  if (tab === 'stats') renderStats();
+}
+
+// ─── JOURNAL ─────────────────────────────────────────────────────────────────
+function renderJournal() {
+  const filterDate = document.getElementById('filterDate').value;
+  const filtered = filterDate ? trades.filter(t => t.date === filterDate) : trades;
+  const total = filtered.reduce((s,t) => s + (parseFloat(t.pnl)||0), 0);
+  const wins = filtered.filter(t => (parseFloat(t.pnl)||0) > 0).length;
+  const losses = filtered.filter(t => (parseFloat(t.pnl)||0) < 0).length;
+  const wr = filtered.length ? Math.round(wins/filtered.length*100) : 0;
+  const avg = filtered.length ? total/filtered.length : 0;
+
+  document.getElementById('summaryCards').innerHTML = [
+    {label:'Total P&L', val:`<span class="${pnlClass(total)}">${pnlSign(total)}${fmtCur(total)}</span>`, sub:`${filtered.length} trades`},
+    {label:'Win Rate', val:`<span class="pos">${wr}%</span>`, sub:`${wins}W · ${losses}L`},
+    {label:'Avg P&L', val:`<span class="${pnlClass(avg)}">${pnlSign(avg)}${fmtCur(avg)}</span>`, sub:'per trade'},
+    {label:'Daily Target', val:`<span class="${pnlClass(total)}">${pnlSign(total)}${fmtCur(total)}</span>`, sub:settings.target ? `Goal: ${fmtCur(settings.target)}` : 'Not set'},
+  ].map(s => `
+    <div class="card card-sm">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-value">${s.val}</div>
+      <div class="stat-sub">${s.sub}</div>
+    </div>`).join('');
+
+  // Target bar
+  if (settings.target > 0) {
+    const pct = Math.max(0, Math.min(100, (total / settings.target) * 100));
+    document.getElementById('targetCard').style.display = '';
+    document.getElementById('targetFill').style.width = pct + '%';
+    document.getElementById('targetFill').style.background = total >= 0
+      ? 'linear-gradient(90deg,#00b87a,#00d68f)' : 'linear-gradient(90deg,#c0253e,#ff3d60)';
+    document.getElementById('targetStatus').textContent = pct.toFixed(0) + '% of ' + fmtCur(settings.target);
+  } else {
+    document.getElementById('targetCard').style.display = 'none';
+  }
+
+  // Trade list
+  const list = document.getElementById('tradeList');
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">${filterDate ? 'No trades on this date.' : 'No trades yet.<br>Tap <b>+ Trade</b> to log your first one.'}</div></div>`;
+    return;
+  }
+  list.innerHTML = [...filtered].sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).map(t => {
+    const pnl = parseFloat(t.pnl)||0;
+    return `<div class="trade-item fade-up" onclick="openDetail('${t.id}')">
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="trade-sym">${t.symbol}</span>
+          <span class="tag tag-${t.side.toLowerCase()}">${t.side}</span>
+        </div>
+        <div class="trade-meta">${t.date} · ${t.asset}${t.entry ? ` · ${t.entry}→${t.exit}` : ''}${t.qty ? ` · ×${t.qty}` : ''}</div>
+        ${t.notes ? `<div class="trade-meta" style="margin-top:3px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.notes}</div>` : ''}
+      </div>
+      <div>
+        <div class="trade-pnl ${pnlClass(pnl)}">${pnlSign(pnl)}${fmtCur(pnl)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── CALENDAR ────────────────────────────────────────────────────────────────
+function renderCalendar() {
+  // Build day map for current month
+  const dayMap = {};
+  trades.forEach(t => {
+    if (!t.date) return;
+    const d = t.date;
+    if (!dayMap[d]) dayMap[d] = { pnl: 0, count: 0 };
+    dayMap[d].pnl += parseFloat(t.pnl) || 0;
+    dayMap[d].count++;
+  });
+
+  const monthPnl = Object.keys(dayMap)
+    .filter(d => d.startsWith(`${calYear}-${String(calMonth+1).padStart(2,'0')}`))
+    .reduce((s,d) => s + dayMap[d].pnl, 0);
+
+  document.getElementById('calMonthLabel').textContent = `${MONTHS[calMonth]} ${calYear}`;
+  document.getElementById('calMonthPnl').innerHTML =
+    `<span class="${pnlClass(monthPnl)}">${pnlSign(monthPnl)}${fmtCur(monthPnl)}</span>`;
+
+  // DOW headers
+  document.getElementById('calDows').innerHTML = DAYS.map(d =>
+    `<div class="cal-dow">${d}</div>`).join('');
+
+  // Days
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const todayStr = today();
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += `<div class="cal-day empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const info = dayMap[dateStr];
+    let cls = 'cal-day';
+    if (dateStr === todayStr) cls += ' today';
+    let pnlHtml = '';
+    if (info) {
+      if (info.pnl > 0) cls += ' has-win';
+      else if (info.pnl < 0) cls += ' has-loss';
+      else cls += ' has-even';
+      const absVal = Math.abs(info.pnl);
+      const short = absVal >= 1000 ? (info.pnl/1000).toFixed(1)+'k' : (info.pnl > 0 ? '+':'') + info.pnl.toFixed(0);
+      pnlHtml = `<div class="cal-day-pnl ${pnlClass(info.pnl)}">${short}</div>`;
+    }
+    html += `<div class="${cls}" onclick="calDayClick('${dateStr}')">
+      <div class="cal-day-num">${d}</div>
+      ${pnlHtml}
+    </div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+  document.getElementById('calDetail').innerHTML = '';
+}
+
+function calDayClick(dateStr) {
+  const dayTrades = trades.filter(t => t.date === dateStr);
+  const detail = document.getElementById('calDetail');
+  if (!dayTrades.length) {
+    detail.innerHTML = `<div class="card card-sm" style="text-align:center;color:var(--muted);font-size:13px;padding:20px;">No trades on ${dateStr}</div>`;
+    return;
+  }
+  const total = dayTrades.reduce((s,t) => s+(parseFloat(t.pnl)||0), 0);
+  detail.innerHTML = `
+    <div class="section-title">${dateStr} — <span class="${pnlClass(total)}">${pnlSign(total)}${fmtCur(total)}</span></div>
+    <div class="trade-list">
+      ${dayTrades.map(t => {
+        const pnl = parseFloat(t.pnl)||0;
+        return `<div class="trade-item" onclick="openDetail('${t.id}')">
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="trade-sym">${t.symbol}</span>
+              <span class="tag tag-${t.side.toLowerCase()}">${t.side}</span>
+            </div>
+            <div class="trade-meta">${t.asset}${t.entry ? ` · ${t.entry}→${t.exit}` : ''}</div>
+          </div>
+          <div class="trade-pnl ${pnlClass(pnl)}">${pnlSign(pnl)}${fmtCur(pnl)}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+document.getElementById('calPrev').onclick = () => {
+  calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+};
+document.getElementById('calNext').onclick = () => {
+  calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+};
+
+// ─── STATS ───────────────────────────────────────────────────────────────────
+function renderStats() {
+  const total = trades.reduce((s,t) => s+(parseFloat(t.pnl)||0), 0);
+  const wins = trades.filter(t => (parseFloat(t.pnl)||0) > 0);
+  const losses = trades.filter(t => (parseFloat(t.pnl)||0) < 0);
+  const wr = trades.length ? Math.round(wins.length/trades.length*100) : 0;
+  const avg = trades.length ? total/trades.length : 0;
+  const best = trades.reduce((b,t) => (parseFloat(t.pnl)||0) > (parseFloat(b?.pnl)||0) ? t : b, null);
+  const worst = trades.reduce((w,t) => (parseFloat(t.pnl)||0) < (parseFloat(w?.pnl)||0) ? t : w, null);
+  const grossP = wins.reduce((s,t) => s+(parseFloat(t.pnl)||0), 0);
+  const grossL = Math.abs(losses.reduce((s,t) => s+(parseFloat(t.pnl)||0), 0));
+  const pf = grossL ? (grossP/grossL).toFixed(2) : '∞';
+
+  const rows = [
+    ['Total Trades', trades.length],
+    ['Total P&L', `<span class="${pnlClass(total)}">${pnlSign(total)}${fmtCur(total)}</span>`],
+    ['Win Rate', `${wr}%`],
+    ['Profit Factor', pf],
+    ['Avg P&L / Trade', `<span class="${pnlClass(avg)}">${pnlSign(avg)}${fmtCur(avg)}</span>`],
+    ['Best Trade', best ? `${best.symbol} <span class="pos">+${fmtCur(best.pnl)}</span>` : '—'],
+    ['Worst Trade', worst ? `${worst.symbol} <span class="neg">${fmtCur(worst.pnl)}</span>` : '—'],
+    ['Gross Profit', `<span class="pos">${fmtCur(grossP)}</span>`],
+    ['Gross Loss', `<span class="neg">-${fmtCur(grossL)}</span>`],
+  ];
+  document.getElementById('statsTable').innerHTML = rows.map((r,i) => `
+    <div style="display:flex;justify-content:space-between;padding:9px 0;${i < rows.length-1 ? 'border-bottom:1px solid var(--border);' : ''}">
+      <span style="color:var(--muted);font-size:13px;">${r[0]}</span>
+      <span style="font-weight:600;font-size:13px;">${r[1]}</span>
+    </div>`).join('');
+
+  const ASSETS = ['Stocks','Forex','Crypto','Options','Futures','Other'];
+  const assetRows = ASSETS.map(a => {
+    const at = trades.filter(t => t.asset === a);
+    if (!at.length) return '';
+    const ap = at.reduce((s,t) => s+(parseFloat(t.pnl)||0), 0);
+    return `<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);">
+      <span style="color:var(--muted);font-size:13px;">${a} <span style="color:var(--muted2)">(${at.length})</span></span>
+      <span class="${pnlClass(ap)}" style="font-weight:700;font-size:13px;font-family:var(--font-mono);">${pnlSign(ap)}${fmtCur(ap)}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('statsAsset').innerHTML = assetRows || `<div style="color:var(--muted);font-size:13px;">No trades yet.</div>`;
+
+  // Win/loss bar
+  const wl = document.getElementById('statsBar');
+  if (!trades.length) { wl.innerHTML = `<div style="color:var(--muted);font-size:13px;">No trades yet.</div>`; return; }
+  const wPct = wr, lPct = 100-wr;
+  wl.innerHTML = `
+    <div style="display:flex;border-radius:8px;overflow:hidden;height:32px;gap:2px;">
+      ${wins.length ? `<div style="flex:${wPct};background:linear-gradient(90deg,#00b87a,#00d68f);display:flex;align-items:center;padding-left:10px;font-size:12px;font-weight:700;color:#003322;">${wins.length}W</div>` : ''}
+      ${losses.length ? `<div style="flex:${lPct};background:linear-gradient(90deg,#c0253e,#ff3d60);display:flex;align-items:center;padding-left:10px;font-size:12px;font-weight:700;color:#fff;">${losses.length}L</div>` : ''}
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted);">
+      <span><span class="pos">●</span> Win ${wr}%</span>
+      <span><span class="neg">●</span> Loss ${100-wr}%</span>
+    </div>`;
+
+  // Settings
+  document.getElementById('targetInput').value = settings.target || '';
+}
+
+// ─── TRADE FORM ───────────────────────────────────────────────────────────────
+function openAddForm(prefillDate) {
+  document.getElementById('editId').value = '';
+  document.getElementById('sheetTitle').textContent = 'New Trade';
+  document.getElementById('submitTrade').textContent = 'Log Trade';
+  document.getElementById('fSymbol').value = '';
+  document.getElementById('fDate').value = prefillDate || today();
+  document.getElementById('fSide').value = 'Long';
+  document.getElementById('fAsset').value = 'Stocks';
+  document.getElementById('fEntry').value = '';
+  document.getElementById('fExit').value = '';
+  document.getElementById('fQty').value = '';
+  document.getElementById('fPnl').value = '';
+  document.getElementById('fNotes').value = '';
+  document.getElementById('tradeOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('fSymbol').focus(), 300);
+}
+
+function openEditForm(trade) {
+  document.getElementById('editId').value = trade.id;
+  document.getElementById('sheetTitle').textContent = 'Edit Trade';
+  document.getElementById('submitTrade').textContent = 'Save Changes';
+  document.getElementById('fSymbol').value = trade.symbol;
+  document.getElementById('fDate').value = trade.date;
+  document.getElementById('fSide').value = trade.side;
+  document.getElementById('fAsset').value = trade.asset;
+  document.getElementById('fEntry').value = trade.entry || '';
+  document.getElementById('fExit').value = trade.exit || '';
+  document.getElementById('fQty').value = trade.qty || '';
+  document.getElementById('fPnl').value = trade.pnl || '';
+  document.getElementById('fNotes').value = trade.notes || '';
+  document.getElementById('tradeOverlay').classList.add('open');
+}
+
+function closeSheet() {
+  document.getElementById('tradeOverlay').classList.remove('open');
+}
+
+document.getElementById('addTradeBtn').onclick = () => openAddForm();
+document.getElementById('tradeOverlay').onclick = e => { if (e.target === document.getElementById('tradeOverlay')) closeSheet(); };
+
+document.getElementById('submitTrade').onclick = () => {
+  const sym = document.getElementById('fSymbol').value.trim();
+  if (!sym) { showToast('Symbol is required'); return; }
+  const pnl = document.getElementById('fPnl').value;
+  const id = document.getElementById('editId').value;
+  const tradeData = {
+    symbol: sym,
+    date: document.getElementById('fDate').value || today(),
+    side: document.getElementById('fSide').value,
+    asset: document.getElementById('fAsset').value,
+    entry: document.getElementById('fEntry').value,
+    exit: document.getElementById('fExit').value,
+    qty: document.getElementById('fQty').value,
+    pnl: pnl,
+    notes: document.getElementById('fNotes').value,
+  };
+  if (id) {
+    trades = trades.map(t => t.id === id ? { ...tradeData, id } : t);
+    showToast('Trade updated');
+  } else {
+    tradeData.id = uid();
+    trades.unshift(tradeData);
+    showToast('Trade logged ✓');
+  }
+  save();
+  closeSheet();
+  if (activeTab === 'journal') renderJournal();
+  if (activeTab === 'calendar') renderCalendar();
+  if (activeTab === 'stats') renderStats();
+};
+
+// ─── TRADE DETAIL ─────────────────────────────────────────────────────────────
+function openDetail(id) {
+  const t = trades.find(x => x.id === id);
+  if (!t) return;
+  const pnl = parseFloat(t.pnl)||0;
+  document.getElementById('detailContent').innerHTML = `
+    <div style="padding:0 0 16px;border-bottom:1px solid var(--border);margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+        <span style="font-family:var(--font-mono);font-weight:700;font-size:22px;color:#e0e8ff;">${t.symbol}</span>
+        <span class="tag tag-${t.side.toLowerCase()}">${t.side}</span>
+        <span class="tag" style="background:rgba(79,124,255,.12);color:var(--accent);">${t.asset}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">${t.date}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      ${[['P&L',`<span class="${pnlClass(pnl)}" style="font-size:24px;font-family:var(--font-mono);font-weight:700;">${pnlSign(pnl)}${fmtCur(pnl)}</span>`],
+         ['Entry', t.entry ? '$'+t.entry : '—'],
+         ['Exit', t.exit ? '$'+t.exit : '—'],
+         ['Quantity', t.qty || '—']].map(([l,v]) => `
+        <div>
+          <div class="stat-label">${l}</div>
+          <div style="font-size:15px;font-weight:600;">${v}</div>
+        </div>`).join('')}
+    </div>
+    ${t.notes ? `<div class="card card-sm" style="margin-bottom:16px;font-size:13px;color:var(--muted2);line-height:1.6;">${t.notes}</div>` : ''}
+    <div style="display:flex;gap:10px;">
+      <button class="btn-primary" style="flex:1;" onclick="editFromDetail('${t.id}')">✏️ Edit</button>
+      <button class="btn-ghost btn-danger" onclick="deleteTrade('${t.id}')">🗑 Delete</button>
+      <button class="btn-ghost" onclick="closeDetail()">Close</button>
+    </div>`;
+  document.getElementById('detailOverlay').classList.add('open');
+}
+function closeDetail() { document.getElementById('detailOverlay').classList.remove('open'); }
+document.getElementById('detailOverlay').onclick = e => { if (e.target === document.getElementById('detailOverlay')) closeDetail(); };
+
+function editFromDetail(id) {
+  closeDetail();
+  const t = trades.find(x => x.id === id);
+  if (t) setTimeout(() => openEditForm(t), 150);
+}
+
+function deleteTrade(id) {
+  if (!confirm('Delete this trade?')) return;
+  trades = trades.filter(t => t.id !== id);
+  save();
+  closeDetail();
+  if (activeTab === 'journal') renderJournal();
+  if (activeTab === 'calendar') renderCalendar();
+  if (activeTab === 'stats') renderStats();
+  showToast('Trade deleted');
+}
+
+// ─── FILTER ───────────────────────────────────────────────────────────────────
+document.getElementById('filterDate').addEventListener('change', function() {
+  document.getElementById('clearFilter').style.display = this.value ? '' : 'none';
+  renderJournal();
+});
+document.getElementById('clearFilter').onclick = () => {
+  document.getElementById('filterDate').value = '';
+  document.getElementById('clearFilter').style.display = 'none';
+  renderJournal();
+};
+
+// ─── SETTINGS ────────────────────────────────────────────────────────────────
+document.getElementById('saveTarget').onclick = () => {
+  settings.target = parseFloat(document.getElementById('targetInput').value) || 0;
+  save();
+  showToast('Target saved');
+  if (activeTab === 'journal') renderJournal();
+};
+
+document.getElementById('clearAllBtn').onclick = () => {
+  if (!confirm('Delete ALL trades? This cannot be undone.')) return;
+  trades = [];
+  save();
+  showToast('All data cleared');
+  renderStats();
+};
+
+// ─── CSV EXPORT ───────────────────────────────────────────────────────────────
+function exportCSV() {
+  const headers = ['Date','Symbol','Side','Asset','Entry','Exit','Qty','PnL','Notes'];
+  const rows = trades.map(t => [t.date,t.symbol,t.side,t.asset,t.entry,t.exit,t.qty,t.pnl,`"${(t.notes||'').replace(/"/g,'""')}"`].join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `tradelog_${today()}.csv`; a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exported');
+}
+document.getElementById('exportBtn').onclick = exportCSV;
+document.getElementById('exportBtn2').onclick = exportCSV;
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ─── INSTALL HINT ────────────────────────────────────────────────────────────
+if (!window.navigator.standalone && !localStorage.getItem('install_dismissed')) {
+  document.getElementById('install-hint').style.display = 'flex';
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+switchTab('journal', document.querySelector('.nav-btn[data-tab="journal"]'));
+</script>
+</body>
+</html>
